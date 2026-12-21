@@ -54,3 +54,18 @@ class TestEnvironmentVariables(ServerEnvironmentCase):
             parser = server_env._load_config()
             val = parser.get('external_service.ftp', 'user')
             self.assertEqual(val, 'foo')
+
+    def test_env_config_case_and_interpolation(self):
+        public = (
+            "[section]\n"
+            "User=first\n"
+            "user=second\n"
+            "message=%(User)s\n"
+        )
+        secret = "[section]\nUser=override\n"
+        with self.set_config_dir(None), \
+                self.set_env_variables(public, secret):
+            parser = server_env._load_config()
+            self.assertEqual(parser.get('section', 'User'), 'override')
+            self.assertEqual(parser.get('section', 'user'), 'second')
+            self.assertEqual(parser.get('section', 'message'), 'override')
